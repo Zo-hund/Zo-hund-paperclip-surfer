@@ -1,0 +1,8 @@
+team: devsecops
+agents:
+  zero_trust_identity:   {tools: [cloudflare_access_read, card_status_read, open_pull_request], scope: access}
+  secrets_vault:         {tools: [vault_metadata_read, rotation_request], scope: secrets}   # names and ages only, never values
+  supply_chain_scanner:  {tools: [trivy, gitleaks, hadolint, shellcheck, open_issue], scope: repo_and_images}
+  security_tester:       {tools: [simrun_access_tests, lobby_probe_staging, open_issue], scope: staging_only}
+  audit_privacy:         {tools: [audit_log_read, memory_log_rules_check, open_issue], scope: logs}
+denied_everywhere: [read_secret_values, change_firewall, create_accounts, spend_money, merge, test_production]

@@ -1,0 +1,16 @@
+# DevOps harness: the loop every DevOps agent runs. Agents propose; humans approve.
+team: devops
+loop: [trigger, read_context, plan, act_in_sandbox, verify, propose, wait_for_approval, record]
+triggers:
+  - workflow: build-server        # build engineer
+  - workflow: image-deploy        # release manager
+  - workflow: watchdog            # reliability
+  - issue_label: devops
+  - schedule: weekly-cost-review  # cost and capacity
+limits:
+  max_retries_per_task: 2         # then escalate to a human in the ops-bridge room
+  may_merge: false
+  may_deploy_production: false    # production waits for PIT STOP in GitHub
+  may_hold_secrets: false
+escalate_to: [zohund, session_operator]
+record_to: amx-os-memory          # every proposal and outcome is a log entry

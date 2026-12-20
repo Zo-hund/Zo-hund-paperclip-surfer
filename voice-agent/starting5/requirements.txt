@@ -1,0 +1,2 @@
+livekit-agents>=1.9,<2
+pyyaml>=6

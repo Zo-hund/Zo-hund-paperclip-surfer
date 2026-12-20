@@ -1,0 +1,69 @@
+# AMX World server: image, scan, staging, PIT STOP, production. Runs after amx-world-server-build.
+# Deploy jobs use the existing self-hosted VPS runner (label: vps), like deploy-vps.yml; no SSH keys in CI.
+name: amx-world-server-deploy
+
+on:
+  workflow_run:
+    workflows: [amx-world-server-build]
+    types: [completed]
+
+permissions:
+  contents: read
+  packages: write
+  actions: read
+
+env:
+  IMAGE: ghcr.io/zo-hund/amx-world-server
+
+jobs:
+  image:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    outputs:
+      ref: ${{ steps.push.outputs.ref }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: amx-world-linux-server
+          path: amx-world-server/server
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build image
+        run: docker build -t "$IMAGE:${GITHUB_SHA::12}" amx-world-server
+      - id: tag
+        run: echo "ref=$IMAGE:${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
+      - name: Image scan (blocks on CRITICAL)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ${{ steps.tag.outputs.ref }}
+          exit-code: "1"
+          severity: CRITICAL
+          ignore-unfixed: true
+      - id: push
+        name: Push image
+        run: |
+          docker push "$IMAGE:${GITHUB_SHA::12}"
+          echo "ref=$IMAGE:${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
+
+  staging:
+    needs: image
+    runs-on: [self-hosted, vps]
+    environment: staging
+    steps:
+      - name: Deploy to staging slot (health check, auto-rollback)
+        run: sudo /opt/amx-world/bin/slot.sh deploy staging "${{ needs.image.outputs.ref }}"
+
+  production:
+    needs: [image, staging]
+    runs-on: [self-hosted, vps]
+    # PIT STOP: required reviewer on the production environment.
+    environment: production
+    steps:
+      - name: Deploy to production slot (health check, auto-rollback)
+        run: sudo /opt/amx-world/bin/slot.sh deploy production "${{ needs.image.outputs.ref }}"

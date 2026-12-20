@@ -1,0 +1,14 @@
+team: devsecops
+loop: [trigger, read_context, scan, triage, propose_fix, wait_for_approval, rescan, record]
+triggers:
+  - workflow: security            # every push, pull request, nightly
+  - issue_label: devsecops
+  - event: access_rule_change     # zero trust and identity
+  - schedule: weekly-access-test  # security tester reruns the SIM RUN checks
+limits:
+  max_retries_per_task: 2
+  may_merge: false
+  may_change_access_rules: false  # proposes; certified security approver applies
+  may_hold_secrets: false
+escalate_to: [security_approver, zohund]
+record_to: amx-os-memory

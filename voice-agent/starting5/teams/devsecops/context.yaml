@@ -1,0 +1,9 @@
+team: devsecops
+sources:
+  - amx-os-memory: {scopes: [private_team], statuses: [approved, verified, proposed]}
+  - build_spec: "Zero trust and tunnel map; guardrails"
+  - security_runs: {last: 30}
+  - access_rules: "Cloudflare Access policy export (read-only)"
+  - open_issues: {labels: [devsecops]}
+never_include: [secret_values, passwords, raw_transcripts, learner_personal_data]
+freshness: re-scan before every proposal; findings older than 7 days are re-verified
