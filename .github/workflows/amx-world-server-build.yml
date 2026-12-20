@@ -1,0 +1,72 @@
+# Stage 1 - Build: runs on Zohund's PC (self-hosted Windows runner, label amx-build).
+# Builds UE 5.8 from source on D:, packages the AMX World Linux dedicated server,
+# and uploads it as a private artifact. Never runs while a stream is live.
+name: amx-world-server-build
+
+on:
+  workflow_dispatch:
+    inputs:
+      ue_ref:
+        description: Unreal Engine branch or tag
+        default: "5.8"
+  push:
+    tags: ["server-v*"]
+
+concurrency:
+  group: amx-build
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  UE_ROOT: D:\AMX-Build\UnrealEngine
+  OUT_DIR: D:\AMX-Build\out
+  # Path to the AMX World .uproject on the build PC (a staging copy, never the production depot).
+  UPROJECT: ${{ vars.AMX_UPROJECT }}
+
+jobs:
+  build:
+    runs-on: [self-hosted, windows, amx-build]
+    timeout-minutes: 720
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Live-stream guard (skip if on air)
+        shell: pwsh
+        run: ./amx-world-server/runner/stream-guard.ps1
+
+      - name: Sync Unreal Engine source
+        shell: pwsh
+        run: |
+          $ref = "${{ github.event.inputs.ue_ref || '5.8' }}"
+          if (!(Test-Path "$env:UE_ROOT\.git")) {
+            git clone --depth 1 --branch $ref https://github.com/EpicGames/UnrealEngine.git $env:UE_ROOT
+          } else {
+            git -C $env:UE_ROOT fetch --depth 1 origin $ref
+            git -C $env:UE_ROOT checkout -f FETCH_HEAD
+          }
+
+      - name: Setup and generate project files (first run only)
+        shell: pwsh
+        run: |
+          if (!(Test-Path "$env:UE_ROOT\Engine\Binaries\Win64\UnrealEditor.exe")) {
+            & "$env:UE_ROOT\Setup.bat" --force
+            & "$env:UE_ROOT\GenerateProjectFiles.bat"
+          }
+
+      - name: Build and package Linux server (low priority)
+        shell: pwsh
+        run: ./amx-world-server/runner/low-priority.ps1 -Command "& '$env:UE_ROOT\Engine\Build\BatchFiles\RunUAT.bat' BuildCookRun -project='$env:UPROJECT' -noP4 -server -serverplatform=Linux -noclient -build -cook -stage -pak -archive -archivedirectory='$env:OUT_DIR' -utf8output"
+
+      - name: Upload server artifact (private)
+        uses: actions/upload-artifact@v4
+        with:
+          name: amx-world-linux-server
+          path: D:\AMX-Build\out\LinuxServer
+          retention-days: 14
+
+      - name: Self-heal on failure (one clean retry of the package step)
+        if: failure()
+        shell: pwsh
+        run: ./amx-world-server/runner/retry-once.ps1

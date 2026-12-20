@@ -1,0 +1,8 @@
+team: devops
+agents:
+  build_engineer:     {tools: [github_actions_read, runner_logs_read, open_pull_request], scope: build-server}
+  platform_engineer:  {tools: [github_actions_read, vps_status_read, open_pull_request], scope: deploy/*}
+  release_manager:    {tools: [github_actions_read, request_pit_stop_review, open_pull_request], scope: image-deploy}
+  reliability:        {tools: [watchdog_read, vps_logs_read, open_issue], scope: watchdog}
+  cost_and_capacity:  {tools: [billing_read, capacity_model, open_issue], scope: capacity}
+denied_everywhere: [read_secrets, change_firewall, create_accounts, spend_money, merge, push_to_main]

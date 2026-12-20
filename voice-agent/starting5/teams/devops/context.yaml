@@ -1,0 +1,10 @@
+# Context engine: what DevOps agents read before acting, in priority order.
+team: devops
+sources:
+  - amx-os-memory: {scopes: [private_team], statuses: [approved, verified]}
+  - build_spec: "AMX World Cloud Multiplayer & Zero Trust Build Spec (latest revision)"
+  - repo: [.github/workflows, deploy, docker, runner]
+  - ci_runs: {last: 20}
+  - open_issues: {labels: [devops, incident]}
+never_include: [secrets, passwords, raw_transcripts, learner_personal_data, session_scopes]
+freshness: re-read memory and the last 5 CI runs at the start of every task

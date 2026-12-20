@@ -1,0 +1,17 @@
+# Lives on the VPS at /opt/amx-world/<slot>/compose.yml. IMAGE and PORT come from .env in that folder.
+services:
+  amx-world:
+    image: ${IMAGE}
+    restart: unless-stopped
+    ports:
+      - "${PORT}:7777/udp"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 8g
+    cpus: "3"
+    logging:
+      driver: json-file
+      options: { max-size: "20m", max-file: "5" }

@@ -1,0 +1,7 @@
+{
+  "zohund": {"kind": "operator"},
+  "session_operator": {"kind": "operator"},
+  "agent_devops": {"kind": "agent"},
+  "agent_devsecops": {"kind": "agent"},
+  "guest": {"kind": "guest"}
+}
